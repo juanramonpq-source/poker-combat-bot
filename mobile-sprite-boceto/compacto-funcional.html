@@ -8111,6 +8111,13 @@
       }
       destroyedArmor.forEach((card) => state.discard.push(card));
       destroyedDefense.forEach((card) => state.removed.push(card));
+      /* Destello del mecha: azul si la armadura ♣ absorbió el golpe,
+         rojo si el daño llegó a la defensa ♥ (aunque no destruya carta). */
+      if (attackPoints > 0 && typeof window.PoCoMechaRig?.hit === "function") {
+        const touchedDefense = destroyedDefense.length > 0 ||
+          (!defender.armor.length && remaining > 0);
+        window.PoCoMechaRig.hit(fighterNode(defenderIndex), touchedDefense ? "defense" : "armor");
+      }
       return `Impacto ${attackPoints}: armadura x${destroyedArmor.length}, defensa x${destroyedDefense.length}.`;
     }
 

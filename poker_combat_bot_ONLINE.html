@@ -32965,6 +32965,13 @@ function replayOnlineAttackFx(cue){
       spawnDamageNumber(defenderIdx, attackPoints);
       spawnImpactBurst(defenderIdx, heavyImpact, attackPoints);
       triggerImpactFlash(destroyedDefenseCount > 0 ? 'red' : 'amber');
+      /* Destello del mecha: azul si absorbió la armadura ♣, rojo si tocó defensa ♥. */
+      if(attackPoints > 0 && typeof window.PoCoMechaRig?.hit === 'function'){
+        const rigTarget = isDesktopCompactModeActive()
+          ? document.getElementById(`compactMechaStage-${defenderIdx}`)
+          : document.getElementById(`mechaDial-${defenderIdx}`);
+        window.PoCoMechaRig.hit(rigTarget, destroyedDefenseCount > 0 ? 'defense' : 'armor');
+      }
       if(destroyedArmorCount > 0) pulseRadarStat(defenderIdx, 'armor');
       if(destroyedDefenseCount > 0) pulseRadarStat(defenderIdx, 'defense');
     }, ATTACK_RESOLVE_AFTER_LAUNCH_MS);
@@ -46298,6 +46305,7 @@ function applyAttack(defenderIdx, attackPoints){
   let remaining = attackPoints;
   const destroyedArmor = [];
   const destroyedDefense = [];
+  let touchedDefense = false;
 
   defender.armor.sort((a,b)=>a.value-b.value);
   defender.defense.sort((a,b)=>a.value-b.value);
@@ -46318,6 +46326,7 @@ function applyAttack(defenderIdx, attackPoints){
   }
 
   if(defender.armor.length === 0 && remaining > 0){
+    touchedDefense = true;
     while(defender.defense.length > 0 && remaining > 0){
       const card = defender.defense[0];
       if(remaining < card.value){
@@ -46348,6 +46357,14 @@ function applyAttack(defenderIdx, attackPoints){
     spawnDamageNumber(defenderIdx, attackPoints);
     spawnImpactBurst(defenderIdx, heavyImpact, attackPoints);
     triggerImpactFlash(destroyedDefense.length ? 'red' : 'amber');
+    /* Destello del mecha: azul si la armadura ♣ absorbió el golpe,
+       rojo si el daño llegó a la defensa ♥ (aunque no destruya carta). */
+    if(attackPoints > 0 && typeof window.PoCoMechaRig?.hit === 'function'){
+      const rigTarget = isDesktopCompactModeActive()
+        ? document.getElementById(`compactMechaStage-${defenderIdx}`)
+        : document.getElementById(`mechaDial-${defenderIdx}`);
+      window.PoCoMechaRig.hit(rigTarget, touchedDefense ? 'defense' : 'armor');
+    }
   }
   if(destroyedArmor.length){
     pulseRadarStat(defenderIdx, 'armor');

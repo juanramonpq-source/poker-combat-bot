@@ -172,7 +172,10 @@
   /* API mínima por si el juego quiere disparar estados a mano:
      PoCoMechaRig.attack(el) / .hit(el, 'armor'|'defense') */
   function rigOf(el) {
-    return el && (el.classList.contains('mecha-rig') ? el : el.querySelector('.mecha-rig'));
+    if (!el || !el.classList) return null;
+    if (el.classList.contains('mecha-rig')) return el;
+    return (el.closest && el.closest('.mecha-rig')) ||
+           (el.querySelector && el.querySelector('.mecha-rig'));
   }
   function pulse(el, classes, ms) {
     var rig = rigOf(el);
