@@ -1,0 +1,142 @@
+/* PoCoBOT — animación por piezas del dibujo original.
+   Cada mecha se recorta en capas (cabeza, torso, brazos, piernas) del MISMO
+   PNG y las piezas se mueven con rotaciones/traslaciones rígidas: el diseño
+   no se redibuja ni se deforma. La posición, tamaño y orientación de cada
+   mecha no cambian: el envoltorio hereda las clases que ya tenía la imagen.
+   No sustituye ni oculta la animación de ataque perfecto (Ataque1.mp4). */
+
+.mecha-rig {
+  position: relative;
+  display: inline-block;
+  pointer-events: none;
+}
+.mecha-rig > .mecha-rig-spacer {
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.mecha-rig > .mecha-rig-part {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: inherit;
+  object-position: inherit;
+  pointer-events: none;
+  will-change: transform;
+}
+/* Recortes generosos y solapados para que no se abran huecos al girar. */
+.mecha-rig > .part-legs  { clip-path: polygon(18% 48%, 82% 48%, 100% 100%, 0 100%); transform-origin: 50% 52%; }
+.mecha-rig > .part-torso { clip-path: polygon(24% 8%, 76% 8%, 82% 58%, 18% 58%); transform-origin: 50% 56%; }
+.mecha-rig > .part-arm-l { clip-path: polygon(0 10%, 38% 10%, 34% 66%, 0 66%); transform-origin: 32% 18%; }
+.mecha-rig > .part-arm-r { clip-path: polygon(62% 10%, 100% 10%, 100% 66%, 66% 66%); transform-origin: 68% 18%; }
+.mecha-rig > .part-head  { clip-path: polygon(34% 0, 66% 0, 64% 22%, 36% 22%); transform-origin: 50% 20%; }
+
+/* ---- Reposo: respira, brazos oscilan, cabeza mira; pies plantados ---- */
+.mecha-rig > .part-torso { animation: rigIdleTorso 3.4s ease-in-out infinite; }
+.mecha-rig > .part-head  { animation: rigIdleHead 3.4s ease-in-out infinite; }
+.mecha-rig > .part-arm-l { animation: rigIdleArmL 3.4s ease-in-out infinite; }
+.mecha-rig > .part-arm-r { animation: rigIdleArmR 3.4s ease-in-out infinite; }
+.mecha-rig.rig-delay > .mecha-rig-part { animation-delay: -1.7s; }
+
+@keyframes rigIdleTorso {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.6%) rotate(.6deg); }
+}
+@keyframes rigIdleHead {
+  0%, 100% { transform: translateY(0) rotate(-1.4deg); }
+  50% { transform: translateY(-2.2%) rotate(1.4deg); }
+}
+@keyframes rigIdleArmL {
+  0%, 100% { transform: rotate(2.2deg); }
+  50% { transform: rotate(-1.6deg); }
+}
+@keyframes rigIdleArmR {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(1.6deg); }
+}
+
+/* ---- Ataque: anticipación, brazo que apunta, embestida del torso ----
+   Se engancha a las clases que el juego ya pone al atacar. */
+.attack-launch .mecha-rig > .part-arm-r,
+.compact-attack-launch .mecha-rig > .part-arm-r,
+.mecha-rig.rig-attack > .part-arm-r { animation: rigAttackArm .76s cubic-bezier(.16,.78,.2,1) both; }
+.attack-launch .mecha-rig > .part-torso,
+.compact-attack-launch .mecha-rig > .part-torso,
+.mecha-rig.rig-attack > .part-torso { animation: rigAttackTorso .76s cubic-bezier(.16,.78,.2,1) both; }
+.attack-launch .mecha-rig > .part-head,
+.compact-attack-launch .mecha-rig > .part-head,
+.mecha-rig.rig-attack > .part-head { animation: rigAttackHead .76s cubic-bezier(.16,.78,.2,1) both; }
+.attack-launch .mecha-rig > .part-arm-l,
+.compact-attack-launch .mecha-rig > .part-arm-l,
+.mecha-rig.rig-attack > .part-arm-l { animation: rigAttackArmBack .76s cubic-bezier(.16,.78,.2,1) both; }
+
+@keyframes rigAttackArm {
+  0% { transform: rotate(0deg); }
+  22% { transform: rotate(14deg); }          /* anticipación: carga el brazo */
+  45% { transform: rotate(-38deg) translateX(3%); } /* apunta y dispara */
+  62% { transform: rotate(-30deg) translateX(2%); } /* retroceso */
+  100% { transform: rotate(0deg); }
+}
+@keyframes rigAttackTorso {
+  0% { transform: translateX(0) rotate(0deg); }
+  22% { transform: translateX(-2%) rotate(-2deg); }
+  45% { transform: translateX(4.5%) rotate(3.5deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+@keyframes rigAttackHead {
+  0% { transform: rotate(0deg); }
+  45% { transform: translateX(3%) rotate(2deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes rigAttackArmBack {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(16deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* ---- Recibir golpe: retroceso, sacudida y destello ----
+   Azul si absorbe la armadura, rojo si toca la defensa (clases rig-hit-*). */
+.attack-hit .mecha-rig > .mecha-rig-part,
+.compact-attack-hit .mecha-rig > .mecha-rig-part,
+.mecha-rig.rig-hit > .mecha-rig-part { animation: rigHitShake .72s ease both; }
+.attack-hit .mecha-rig > .part-head,
+.compact-attack-hit .mecha-rig > .part-head,
+.mecha-rig.rig-hit > .part-head { animation: rigHitHead .72s ease both; }
+.attack-hit .mecha-rig > .part-arm-l,
+.compact-attack-hit .mecha-rig > .part-arm-l,
+.mecha-rig.rig-hit > .part-arm-l { animation: rigHitArmL .72s ease both; }
+.attack-hit .mecha-rig > .part-arm-r,
+.compact-attack-hit .mecha-rig > .part-arm-r,
+.mecha-rig.rig-hit > .part-arm-r { animation: rigHitArmR .72s ease both; }
+.mecha-rig.rig-hit-armor > .mecha-rig-part { filter: drop-shadow(0 0 10px rgba(64, 170, 255, .95)) brightness(1.25); }
+.mecha-rig.rig-hit-defense > .mecha-rig-part { filter: drop-shadow(0 0 10px rgba(255, 64, 48, .95)) brightness(1.25); }
+
+@keyframes rigHitShake {
+  0% { transform: translateX(0) rotate(0deg); }
+  18% { transform: translateX(-4%) rotate(-3deg); }
+  38% { transform: translateX(2.5%) rotate(2deg); }
+  58% { transform: translateX(-1.5%) rotate(-1deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+@keyframes rigHitHead {
+  0% { transform: rotate(0deg); }
+  18% { transform: translateX(-3%) rotate(-7deg); }
+  45% { transform: translateX(1.5%) rotate(4deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes rigHitArmL {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(-18deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes rigHitArmR {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(18deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mecha-rig > .mecha-rig-part { animation: none !important; }
+}
