@@ -27,6 +27,8 @@ git sparse-checkout set --no-cone \
   '/assets/*.webp' \
   '/assets/*.webmanifest' \
   '/assets/*.mp3' \
+  '/assets/*.js' \
+  '/assets/*.css' \
   '/assets/cards/**' \
   '/assets/sfx/**' \
   '/assets/pentonui-games/**' \
