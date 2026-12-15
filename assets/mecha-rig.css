@@ -140,3 +140,52 @@
 @media (prefers-reduced-motion: reduce) {
   .mecha-rig > .mecha-rig-part { animation: none !important; }
 }
+
+/* ---- Ajustes de contexto: que el rig ocupe lo que ocupaba la imagen ----
+   El espaciador y las piezas son <img> dentro de contenedores que estilan
+   "img" en general (anillo compacto): sin esto heredarían la flotación,
+   el transform y la sombra de la imagen entera, cada pieza por su lado. */
+.mecha-rig > .mecha-rig-spacer {
+  animation: none;
+  transform: none;
+  filter: none;
+}
+.mecha-rig > .part-legs { animation: none; }
+.mecha-rig > img.mecha-rig-part { filter: none; }
+
+/* Combate compacto del principal: la imagen no lleva clase de tamaño,
+   la dimensiona el anillo (height:138%). El rig toma ese sitio y el
+   espaciador, con su proporción natural, le da el ancho. */
+.compact-mecha-ring > .mecha-rig {
+  position: relative;
+  z-index: 2;
+  height: 138%;
+  filter: drop-shadow(0 16px 16px rgba(12, 20, 48, .2));
+  animation: pocobotMechaFloat 5s ease-in-out infinite;
+  --mecha-float-base: translateY(-9px);
+  --mecha-float-rise: -6px;
+  transform: var(--mecha-float-base);
+  will-change: transform;
+}
+.compact-mecha-ring > .mecha-rig > .mecha-rig-spacer {
+  width: auto;
+  height: 100%;
+}
+.compact-mecha-ring > .mecha-rig.compact-story-combat-sprite {
+  height: auto;
+  width: 132%;
+  --mecha-float-base: translateY(-3px);
+  --mecha-float-rise: -3px;
+  filter: drop-shadow(0 18px 18px rgba(0, 0, 0, .34)) drop-shadow(0 0 18px rgba(255, 92, 72, .12));
+}
+.compact-mecha-ring > .mecha-rig.compact-lake-drone-sprite {
+  height: auto;
+  width: 172%;
+  --mecha-float-base: translate(1%, 10px);
+  --mecha-float-rise: -2px;
+}
+.compact-mecha-ring > .mecha-rig.compact-story-combat-sprite > .mecha-rig-spacer,
+.compact-mecha-ring > .mecha-rig.compact-lake-drone-sprite > .mecha-rig-spacer {
+  width: 100%;
+  height: auto;
+}
