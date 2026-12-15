@@ -76,7 +76,9 @@
     "assets/acciones_button_metal.png",
     "assets/acciones_button_metal_pressed.png",
     "assets/cards/THIRD_PARTY_CARDS.md",
-    "assets/videos/Ataque1.mp4"
+    "assets/videos/Ataque1.mp4",
+    "assets/mecha-rig.css",
+    "assets/mecha-rig.js"
   ],
   "filePatterns": [
     "assets/image_*.png"
