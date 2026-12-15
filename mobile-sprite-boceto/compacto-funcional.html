@@ -7523,10 +7523,18 @@
       state.projectileMode = false;
       state.projectileOnlyMode = false;
       state.activeTab = "mecha";
-      shell.classList.add("board-open");
+      /* No abrir el cajón PANEL sobre la arena: la evolución del mecha
+         debe verse en combate. Si estaba abierto, se retira primero y
+         la animación de montaje espera a que termine de cerrarse. */
+      const panelWasOpen = shell.classList.contains("board-open");
+      if (panelWasOpen) closeBoard();
+      /* Reservar el FX de evolución para animateModification: sin esto,
+         el render de finishPlayerTurn lo dispararía también y se vería
+         duplicado (y detrás del cajón si aún se está retirando). */
+      mechaEvolutionLastAt.set(0, Date.now());
       finishPlayerTurn("modify");
       placed.forEach(({ zone }, index) => {
-        window.setTimeout(() => animateModification(zone), 80 + index * 120);
+        window.setTimeout(() => animateModification(zone), (panelWasOpen ? 260 : 80) + index * 120);
       });
       return true;
     }
@@ -8142,7 +8150,9 @@
       state.phase = "Turno rival";
       drawCard(state.players[1]);
       render();
-      rivalTimer = window.setTimeout(simulateRivalTurn, reason === "attack" ? 900 : 650);
+      /* Tras modificar, dar tiempo a ver la evolución en la arena
+         antes de que la CPU actúe y cambie la escena. */
+      rivalTimer = window.setTimeout(simulateRivalTurn, reason === "attack" ? 900 : reason === "modify" ? 1500 : 650);
     }
 
     function startPlayerTurn() {
@@ -9778,7 +9788,7 @@
     function getTouchDragActivationDistance() {
       return state.tutorial && /^intro-(attack|defense|armor|fuel)-stat$/.test(state.tutorialBotStepId || "")
         ? 4
-        : 8;
+        : 14;
     }
 
     function resolveDropZoneAtPoint(x, y) {
@@ -9825,7 +9835,8 @@
         moved: false,
         active: false,
         ghost: null,
-        lastValidZone: ""
+        lastValidZone: "",
+        boardWasOpen: shell.classList.contains("board-open")
       };
       try { cardNode.setPointerCapture(event.pointerId); } catch (error) {}
     }
@@ -9919,6 +9930,17 @@
         if (legalFallback) targetZone = drag.lastValidZone;
       }
       const canDrop = Boolean(targetZone);
+      /* Un arrastre corto soltado cerca de la mano era en realidad un
+         toque de selección (el dedo se deslizó un poco): cuenta como
+         toque y retira el cajón que abrió el propio gesto, si no se
+         montó nada y el panel no estaba abierto de antes. */
+      const releaseDistance = Math.hypot((event.clientX || drag.startX) - drag.startX, (event.clientY || drag.startY) - drag.startY);
+      const handNode = drag.source?.closest(".hand-tray, [data-hand-overview-cards]");
+      const handRect = handNode?.getBoundingClientRect();
+      const nearHand = !!handRect
+        && event.clientX >= handRect.left - 24 && event.clientX <= handRect.right + 24
+        && event.clientY >= handRect.top - 24 && event.clientY <= handRect.bottom + 24;
+      const shortDragTap = !cancelled && !canDrop && releaseDistance <= 56 && nearHand;
       drag.ghost?.remove();
       drag.source?.classList.remove("is-touch-dragging");
       shell.classList.remove("touch-dragging");
@@ -9926,6 +9948,11 @@
       if (canDrop) {
         clearDeferredRealGameSnapshot();
         placeCard(drag.cardId, targetZone);
+      } else if (shortDragTap) {
+        if (!drag.boardWasOpen) closeBoard();
+        closeActionsForCardSelection();
+        toggleSelected(drag.cardId);
+        flushDeferredRealGameSnapshot();
       } else if (!cancelled) {
         toast("Suelta la carta sobre un campo iluminado.");
         flushDeferredRealGameSnapshot();
