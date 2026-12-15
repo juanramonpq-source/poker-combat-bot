@@ -6473,7 +6473,13 @@
     let handShiftTimer = null;
     let touchDrag = null;
     let deferredRealGameSnapshot = null;
-    let suppressCardClickUntil = 0;
+    /* El click que el navegador dispara tras el toque ya lo gestionó
+       pointerup: si llega tarde (render pesado en móvil) no debe volver
+       a alternar la misma carta y deseleccionarla (parpadeo). */
+    let suppressCardClick = { cardId: "", until: 0 };
+    function guardCardClick(cardId) {
+      suppressCardClick = { cardId: cardId || "", until: Date.now() + 2000 };
+    }
     let suppressTrustedTouchClickUntil = 0;
     const loadedCardAssetUrls = new Set();
     const ATTACK_SPECIAL_MIN_DURATION_MS = 2300;
@@ -9901,11 +9907,10 @@
         }
         flushDeferredRealGameSnapshot();
         // Start the click guard after the parent has rendered, including on slow devices.
-        if (tappedHandCard) suppressCardClickUntil = Date.now() + 420;
+        if (tappedHandCard) guardCardClick(drag.cardId);
         return tappedHandCard;
       }
       event.preventDefault();
-      suppressCardClickUntil = Date.now() + 500;
       const dropZone = cancelled
         ? null
         : resolveDropZoneAtPoint(event.clientX, event.clientY);
@@ -9946,6 +9951,9 @@
       } else {
         flushDeferredRealGameSnapshot();
       }
+      /* Guarda tras montar/alternar y renderizar: el click posterior del
+         mismo gesto no debe deshacer la selección si llega con retraso. */
+      guardCardClick(drag.cardId);
       return true;
     }
 
@@ -10273,7 +10281,9 @@
       if (button?.dataset.helpGuide) { startHelpGuide(button.dataset.helpGuide); return; }
       if (event.target.closest('[data-reference-dialog]')) return;
       const overviewCard = event.target.closest(".hand-overview .card[data-card-id]");
-      if (button?.dataset.cardId && Date.now() < suppressCardClickUntil) {
+      const clickCardId = button?.dataset.cardId || overviewCard?.dataset.cardId || "";
+      if (clickCardId && clickCardId === suppressCardClick.cardId
+          && event.detail > 0 && Date.now() < suppressCardClick.until) {
         event.preventDefault();
         event.stopPropagation();
         return;
